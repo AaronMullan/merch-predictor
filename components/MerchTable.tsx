@@ -24,7 +24,7 @@ export function MerchTable() {
       <SignedIn>
         <Table>
           <TableHeader className="py-4">
-            <TableRow className="bg-black text-white">
+            <TableRow className="bg-black text-white hover:bg-black [&_th]:text-white">
               <TableHead>Item</TableHead>
               {sortedCities.map(city => (
                 <TableHead key={city.name} className="text-center">
