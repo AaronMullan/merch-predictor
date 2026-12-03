@@ -2,7 +2,7 @@
 
 A Next.js dashboard that helps a touring band see which merch items will run out before the end of a tour, plus tools to manage the band's Square catalog and inventory.
 
-<!-- TODO: add a screenshot of the merch forecast table (e.g. docs/screenshot.png) -->
+![Merch forecast table: past shows in black, predicted sales per upcoming show in green or red depending on whether stock covers them, with final stock and missed revenue per item](docs/screenshots/forecast.png)
 
 This is the web half of a pair of companion projects. The React Native app is [native-merchinator](https://github.com/AaronMullan/native-merchinator).
 
