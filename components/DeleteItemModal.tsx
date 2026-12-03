@@ -49,7 +49,7 @@ export function DeleteItemModal({ open, onOpenChange, item, onDelete }: DeleteIt
         <DialogHeader>
           <DialogTitle>Delete Item</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete "{item.itemData?.name}"? This action cannot be undone.
+            Are you sure you want to delete “{item.itemData?.name}”? This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <div className="flex justify-end gap-2">

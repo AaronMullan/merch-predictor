@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Container } from './Container';
-import { SignedIn, SignedOut, SignUpButton, SignInButton, UserButton } from '@clerk/nextjs';
+import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/nextjs';
 
 export function Header() {
   return (

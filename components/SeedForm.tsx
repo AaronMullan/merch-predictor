@@ -34,7 +34,7 @@ export function SeedForm() {
         body: JSON.stringify({
           startDate,
           endDate,
-          averageSales: Number(averageSales),
+          averageSalesPerDay: Number(averageSales),
         }),
       });
 
@@ -59,7 +59,7 @@ export function SeedForm() {
   const salesData: SalesData = {
     startDate,
     endDate,
-    averageSales: Number(averageSales),
+    averageSalesPerDay: Number(averageSales),
   };
 
   return (
@@ -95,12 +95,12 @@ export function SeedForm() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="averageSales">Average Sales Per Day</Label>
+                <Label htmlFor="averageSales">Average Orders Per Day</Label>
                 <Input
                   id="averageSales"
                   type="number"
-                  min="0"
-                  step="0.01"
+                  min="1"
+                  step="1"
                   value={averageSales}
                   onChange={e => setAverageSales(e.target.value)}
                   required

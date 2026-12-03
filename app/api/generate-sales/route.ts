@@ -1,6 +1,9 @@
 import { createSalesData } from '@/lib/create-sales-data';
 import { NextResponse } from 'next/server';
-import { LineItem } from '@/components/types';
+import { Square } from 'square';
+
+const serializeMoney = (money?: Square.Money) =>
+  money ? { amount: money.amount?.toString() ?? '0', currency: money.currency } : undefined;
 
 export async function POST(request: Request) {
   try {
@@ -12,41 +15,33 @@ export async function POST(request: Request) {
 
     const results = await createSalesData(salesData);
 
-    // Process the results to handle BigInt values
+    // Square returns money amounts as BigInt, which JSON can't serialize.
     const processedResults = results.map(result => {
-      if (result.error) {
+      if ('error' in result) {
         return { error: result.error };
       }
+      const { order, payment } = result;
 
       return {
         order: {
-          id: result.order.id,
-          createdAt: result.order.createdAt,
-          updatedAt: result.order.updatedAt,
-          state: result.order.state,
-          totalMoney: {
-            amount: result.order.totalMoney.amount.toString(),
-            currency: result.order.totalMoney.currency,
-          },
-          lineItems: result.order.lineItems.map((item: LineItem) => ({
+          id: order?.id,
+          createdAt: order?.createdAt,
+          updatedAt: order?.updatedAt,
+          state: order?.state,
+          totalMoney: serializeMoney(order?.totalMoney),
+          lineItems: (order?.lineItems || []).map(item => ({
             name: item.name,
             quantity: item.quantity,
             catalogObjectId: item.catalogObjectId,
-            basePriceMoney: {
-              amount: item.basePriceMoney.amount.toString(),
-              currency: item.basePriceMoney.currency,
-            },
+            basePriceMoney: serializeMoney(item.basePriceMoney),
           })),
         },
         payment: {
-          id: result.payment.id,
-          createdAt: result.payment.createdAt,
-          updatedAt: result.payment.updatedAt,
-          status: result.payment.status,
-          amountMoney: {
-            amount: result.payment.amountMoney.amount.toString(),
-            currency: result.payment.amountMoney.currency,
-          },
+          id: payment?.id,
+          createdAt: payment?.createdAt,
+          updatedAt: payment?.updatedAt,
+          status: payment?.status,
+          amountMoney: serializeMoney(payment?.amountMoney),
         },
       };
     });

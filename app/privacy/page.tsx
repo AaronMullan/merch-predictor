@@ -11,7 +11,7 @@ export default function PrivacyPage() {
 
           <h2 className="mt-8 mb-4 text-2xl font-semibold">1. Introduction</h2>
           <p className="mb-4">
-            Merch Predictor ("we," "our," or "us") is committed to protecting your privacy. This
+            Merch Predictor (“we,” “our,” or “us”) is committed to protecting your privacy. This
             Privacy Policy explains how we collect, use, and safeguard your information when you use
             our application.
           </p>

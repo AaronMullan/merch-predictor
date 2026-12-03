@@ -11,7 +11,7 @@ This is the web half of a pair of companion projects. The React Native app is [n
 - **Tour merch forecast.** For each item, the dashboard computes average sales per head of venue capacity from past shows, projects sales for each upcoming show, and tracks remaining stock city by city.
 - **Shortage and revenue warnings.** Cells turn green or red depending on whether stock covers the projected sales. The table totals projected revenue and the revenue lost to stock-outs.
 - **Square catalog management.** The Items page lists catalog items from Square with per-variation price and inventory counts, and lets you create, edit and delete items and variations.
-- **Authentication.** Clerk handles sign-in. The forecast table is only shown to signed-in users.
+- **Authentication.** Clerk handles sign-in. The forecast table is only shown to signed-in users, and the Items page, the `/seed` page and every API route require sign-in.
 
 ## How the forecast works
 
@@ -40,7 +40,7 @@ The forecast is a straightforward ratio model, not machine learning:
 
 ## Status
 
-This is a work in progress. The forecast currently runs on sample tour data in `data/data.ts` with a fixed "today" (2025-05-01) and is not yet connected to sales recorded in Square. The Square client is hard-coded to the Sandbox environment. A `/seed` page for generating randomized sandbox orders is still being built.
+This is a work in progress. The forecast currently runs on sample tour data in `data/data.ts` with a fixed "today" (2025-05-01) and is not yet connected to sales recorded in Square. The Square client is hard-coded to the Sandbox environment. A `/seed` page creates randomized paid sandbox orders, but Square timestamps orders when they are created, so they can't be spread across past dates yet.
 
 ## Running locally
 

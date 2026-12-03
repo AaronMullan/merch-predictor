@@ -1,4 +1,4 @@
-import { SquareClient, SquareEnvironment } from 'square';
+import { Square, SquareClient, SquareEnvironment } from 'square';
 import { NextResponse } from 'next/server';
 import dotenv from 'dotenv';
 
@@ -9,31 +9,22 @@ const client = new SquareClient({
   environment: SquareEnvironment.Sandbox,
 });
 
-interface CatalogItemVariation {
-  id: string;
-  type: string;
-  itemVariationData?: {
-    name?: string;
-    sku?: string;
-    priceMoney?: {
-      amount: bigint;
-      currency: string;
-    };
-  };
-}
-
 export async function GET() {
   try {
     const response = await client.catalog.list({
       types: 'ITEM',
     });
 
-    const items = response.data || [];
+    const items = (response.data || []).filter(
+      (obj): obj is Square.CatalogObject.Item => obj.type === 'ITEM'
+    );
+    const variationsOf = (item: Square.CatalogObject.Item) =>
+      (item.itemData?.variations || []).filter(
+        (obj): obj is Square.CatalogObject.ItemVariation => obj.type === 'ITEM_VARIATION'
+      );
 
     // Get inventory counts for all variations
-    const variationIds = items
-      .flatMap((item: any) => item.itemData?.variations || [])
-      .map((variation: any) => variation.id);
+    const variationIds = items.flatMap(item => variationsOf(item).map(variation => variation.id));
 
     const inventoryResponse = await client.inventory.batchGetCounts({
       catalogObjectIds: variationIds,
@@ -55,7 +46,7 @@ export async function GET() {
     }
 
     // Process the results to handle BigInt values
-    const processedItems = items.map((item: any) => ({
+    const processedItems = items.map(item => ({
       id: item.id,
       type: item.type,
       updatedAt: item.updatedAt || '',
@@ -65,7 +56,7 @@ export async function GET() {
         ? {
             name: item.itemData.name || '',
             description: item.itemData.description,
-            variations: item.itemData.variations?.map((variation: any) => ({
+            variations: variationsOf(item).map(variation => ({
               id: variation.id,
               type: variation.type,
               itemVariationData: variation.itemVariationData
@@ -74,7 +65,7 @@ export async function GET() {
                     sku: variation.itemVariationData.sku,
                     priceMoney: variation.itemVariationData.priceMoney
                       ? {
-                          amount: variation.itemVariationData.priceMoney.amount.toString() || '0',
+                          amount: variation.itemVariationData.priceMoney.amount?.toString() || '0',
                           currency: variation.itemVariationData.priceMoney.currency || 'USD',
                         }
                       : undefined,

@@ -36,14 +36,15 @@ interface CatalogItem {
   };
 }
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const response = await client.catalog.list({
       types: 'ITEM',
       cursor: undefined,
     });
 
-    const item = response.data?.find(obj => obj.id === params.id) as CatalogItem | undefined;
+    const item = response.data?.find(obj => obj.id === id) as CatalogItem | undefined;
 
     if (!item) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 });

@@ -19,7 +19,7 @@ export default function NotFound() {
               </div>
               <div className="space-y-4 text-center">
                 <p className="text-muted-foreground">
-                  Oops! Looks like this design hasn't been printed yet.
+                  Oops! Looks like this design hasn’t been printed yet.
                 </p>
                 <Button asChild>
                   <Link href="/">Return to Home</Link>

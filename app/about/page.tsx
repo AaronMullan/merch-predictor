@@ -15,7 +15,7 @@ export default function AboutPage() {
           <h2 className="mt-8 mb-4 text-2xl font-semibold">How It Works</h2>
           <p className="mb-4">
             The application uses sales data and venue capacities to predict future merchandise sales
-            across different tour locations. Here's what it can do:
+            across different tour locations. Here’s what it can do:
           </p>
 
           <ul className="mb-6 list-disc space-y-2 pl-6">
