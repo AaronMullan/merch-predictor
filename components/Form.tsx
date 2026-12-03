@@ -61,7 +61,6 @@ export function Form() {
         throw new Error('Failed to upload items');
       }
 
-      const result = await response.json();
       setItems([]);
     } catch (error) {
       console.error('Error uploading items:', error);

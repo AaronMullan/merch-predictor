@@ -1,24 +1,63 @@
 import { createCatalogItems } from '@/lib/create-catalog-items';
 import { NextResponse } from 'next/server';
+import { Square } from 'square';
 
-interface CatalogItemData {
-  name?: string;
-  priceMoney?: {
-    amount: bigint;
-    currency: string;
+type UpsertResult = Awaited<ReturnType<typeof createCatalogItems>>[number];
+
+const serializeMoney = (money?: Square.Money | null) =>
+  money
+    ? { amount: money.amount?.toString() ?? '0', currency: money.currency || 'USD' }
+    : undefined;
+
+// Square returns versions and money amounts as BigInt, which JSON can't serialize.
+function serializeObject(obj: Square.CatalogObject) {
+  const processedObj = {
+    type: obj.type,
+    id: obj.id,
+    updatedAt: obj.updatedAt,
+    version: obj.version?.toString(),
+    isDeleted: obj.isDeleted,
+    presentAtAllLocations: obj.presentAtAllLocations,
+    presentAtLocationIds: obj.presentAtLocationIds,
+    absentAtLocationIds: obj.absentAtLocationIds,
   };
-  variations?: Array<{
-    type: string;
-    id: string;
-    itemVariationData: {
-      name: string;
-      sku: string;
-      priceMoney: {
-        amount: bigint;
-        currency: string;
-      };
+
+  if (obj.type !== 'ITEM' || !obj.itemData) {
+    return processedObj;
+  }
+
+  const variations = (obj.itemData.variations || []).filter(
+    (v): v is Square.CatalogObject.ItemVariation =>
+      v.type === 'ITEM_VARIATION' && Boolean(v.itemVariationData)
+  );
+
+  return {
+    ...processedObj,
+    itemData: {
+      name: obj.itemData.name || '',
+      variations: variations.map(variation => ({
+        type: variation.type,
+        id: variation.id,
+        itemVariationData: {
+          name: variation.itemVariationData?.name || '',
+          sku: variation.itemVariationData?.sku || '',
+          priceMoney: serializeMoney(variation.itemVariationData?.priceMoney),
+        },
+      })),
+    },
+  };
+}
+
+function serializeResult(result: UpsertResult) {
+  if ('error' in result) {
+    return {
+      error: result.error instanceof Error ? result.error.message : String(result.error),
     };
-  }>;
+  }
+  // A batch upsert returns the upserted objects; a delete returns only ids, which are plain strings.
+  return 'objects' in result
+    ? { errors: result.errors, objects: result.objects?.map(serializeObject) }
+    : { errors: result.errors };
 }
 
 export async function POST(request: Request) {
@@ -31,61 +70,7 @@ export async function POST(request: Request) {
 
     const results = await createCatalogItems(items);
 
-    // Process the results to handle BigInt values
-    const processedResults = results.map(result => ({
-      errors: result.errors,
-      objects: result.objects?.map(obj => {
-        // Create a new object without the original BigInt values
-        const processedObj = {
-          type: obj.type,
-          id: obj.id,
-          updatedAt: obj.updatedAt,
-          version: obj.version?.toString(),
-          isDeleted: obj.isDeleted,
-          presentAtAllLocations: obj.presentAtAllLocations,
-          presentAtLocationIds: obj.presentAtLocationIds,
-          absentAtLocationIds: obj.absentAtLocationIds,
-        };
-
-        // Handle itemData if it exists
-        if (obj.type === 'ITEM' && 'itemData' in obj) {
-          const itemData = obj.itemData as CatalogItemData;
-          if (itemData) {
-            (processedObj as any).itemData = {
-              name: itemData.name || '',
-              priceMoney: itemData.priceMoney
-                ? {
-                    amount: itemData.priceMoney.amount.toString(),
-                    currency: itemData.priceMoney.currency || 'USD',
-                  }
-                : undefined,
-              variations: itemData.variations
-                ?.map((variation: any) => {
-                  const variationData = variation.itemVariationData;
-                  if (!variationData) return null;
-                  return {
-                    type: variation.type,
-                    id: variation.id,
-                    itemVariationData: {
-                      name: variationData.name || '',
-                      sku: variationData.sku || '',
-                      priceMoney: {
-                        amount: variationData.priceMoney.amount.toString(),
-                        currency: variationData.priceMoney.currency || 'USD',
-                      },
-                    },
-                  };
-                })
-                .filter(Boolean),
-            };
-          }
-        }
-
-        return processedObj;
-      }),
-    }));
-
-    return NextResponse.json({ success: true, results: processedResults });
+    return NextResponse.json({ success: true, results: results.map(serializeResult) });
   } catch (error) {
     console.error('Error uploading items:', error);
     return NextResponse.json(

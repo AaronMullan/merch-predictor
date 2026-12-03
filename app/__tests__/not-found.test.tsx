@@ -11,7 +11,7 @@ describe('NotFound', () => {
 
     // Check if the description is rendered
     expect(
-      screen.getByText("Oops! Looks like this design hasn't been printed yet.")
+      screen.getByText('Oops! Looks like this design hasn’t been printed yet.')
     ).toBeInTheDocument();
 
     // Check if the return home link is rendered

@@ -28,7 +28,7 @@ export function SalesConfirmationDialog({
   const endDate = new Date(salesData.endDate);
   const totalDays =
     Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  const totalSales = totalDays * salesData.averageSales;
+  const expectedOrders = Math.round(totalDays * salesData.averageSalesPerDay);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,12 +55,12 @@ export function SalesConfirmationDialog({
             <p className="text-muted-foreground text-sm">{totalDays} days</p>
           </div>
           <div>
-            <p className="text-sm font-medium">Average Sales Per Day</p>
-            <p className="text-muted-foreground text-sm">${salesData.averageSales.toFixed(2)}</p>
+            <p className="text-sm font-medium">Average Orders Per Day</p>
+            <p className="text-muted-foreground text-sm">{salesData.averageSalesPerDay}</p>
           </div>
           <div>
-            <p className="text-sm font-medium">Total Sales</p>
-            <p className="text-muted-foreground text-sm">${totalSales.toFixed(2)}</p>
+            <p className="text-sm font-medium">Expected Orders</p>
+            <p className="text-muted-foreground text-sm">About {expectedOrders}</p>
           </div>
         </div>
         <DialogFooter>

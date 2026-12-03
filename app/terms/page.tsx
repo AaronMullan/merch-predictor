@@ -11,7 +11,7 @@ export default function TermsPage() {
 
           <h2 className="mt-8 mb-4 text-2xl font-semibold">1. Acceptance of Terms</h2>
           <p className="mb-4">
-            By accessing and using Merch Predictor ("the Service"), you agree to be bound by these
+            By accessing and using Merch Predictor (“the Service”), you agree to be bound by these
             Terms of Service. If you do not agree to these terms, please do not use the Service.
           </p>
 
@@ -40,7 +40,7 @@ export default function TermsPage() {
 
           <h2 className="mt-8 mb-4 text-2xl font-semibold">5. Disclaimer of Warranties</h2>
           <p className="mb-4">
-            The Service is provided "as is" without any warranties, expressed or implied. We do not
+            The Service is provided “as is” without any warranties, expressed or implied. We do not
             guarantee that the predictions or recommendations will be accurate or suitable for your
             specific needs.
           </p>
