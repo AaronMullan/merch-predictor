@@ -1,38 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Merch Predictor
 
-[![Build Status](https://travis-ci.com/aaronmullan/merch-predictor.svg?branch=main)](https://travis-ci.com/aaronmullan/merch-predictor)
+A Next.js dashboard that helps a touring band see which merch items will run out before the end of a tour, plus tools to manage the band's Square catalog and inventory.
 
-## Getting Started
+<!-- TODO: add a screenshot of the merch forecast table (e.g. docs/screenshot.png) -->
 
-First, run the development server:
+This is the web half of a pair of companion projects. The React Native app is [native-merchinator](https://github.com/AaronMullan/native-merchinator).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Tour merch forecast.** For each item, the dashboard computes average sales per head of venue capacity from past shows, projects sales for each upcoming show, and tracks remaining stock city by city.
+- **Shortage and revenue warnings.** Cells turn green or red depending on whether stock covers the projected sales. The table totals projected revenue and the revenue lost to stock-outs.
+- **Square catalog management.** The Items page lists catalog items from Square with per-variation price and inventory counts, and lets you create, edit and delete items and variations.
+- **Authentication.** Clerk handles sign-in. The forecast table is only shown to signed-in users.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How the forecast works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The forecast is a straightforward ratio model, not machine learning:
 
-## Learn More
+1. For every show before "today", divide each item's units sold by the venue capacity and average across shows (`calculateAverageSalesPerCapacity` in `lib/utils.ts`).
+2. For each future show, projected sales = venue capacity x that ratio.
+3. Walk the shows in date order, subtracting projected sales from starting stock (`calculateRemainingStock`). A negative final stock is priced as missed revenue.
 
-To learn more about Next.js, take a look at the following resources:
+## Technical highlights
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Square SDK behind Next.js route handlers.** `app/api/catalog-items` lists catalog items and joins them with `inventory.batchGetCounts`, so the client gets price and stock in a single response. `app/api/upload-items` batch-upserts items (or deletes them) and then sets inventory with `PHYSICAL_COUNT` changes.
+- **BigInt-safe API responses.** Square returns money amounts and versions as `BigInt`, which `JSON.stringify` cannot serialize. Each route maps responses into plain objects with string amounts before returning them.
+- **Idempotent writes.** Catalog upserts and inventory changes send a UUID idempotency key, and new items use Square's `#temporary-id` convention so variations can be created in the same batch.
+- **Pure, tested forecast logic.** The forecast math lives in plain functions in `lib/utils.ts`, separate from the UI, with Jest unit tests. React Testing Library covers `MerchTable` and `EditItemModal`.
+- **Accessible UI primitives.** Dialogs, tables, toasts and form controls come from shadcn/ui (Radix UI) styled with Tailwind CSS v4.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tech stack
 
-## Deploy on Vercel
+- Next.js 15 (App Router), React 19, TypeScript
+- Square Node SDK (Sandbox environment)
+- Clerk (`@clerk/nextjs`)
+- shadcn/ui, Radix UI, Tailwind CSS v4, lucide-react
+- Jest, React Testing Library
+- ESLint, Prettier
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Status
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This is a work in progress. The forecast currently runs on sample tour data in `data/data.ts` with a fixed "today" (2025-05-01) and is not yet connected to sales recorded in Square. The Square client is hard-coded to the Sandbox environment. A `/seed` page for generating randomized sandbox orders is still being built.
+
+## Running locally
+
+Requires Node.js 20, Yarn, a [Square developer](https://developer.squareup.com) sandbox account and a [Clerk](https://clerk.com) application.
+
+1. Clone and install:
+
+   ```bash
+   git clone https://github.com/AaronMullan/merch-predictor.git
+   cd merch-predictor
+   yarn install
+   ```
+
+2. Create `.env.local` with these variables:
+
+   ```
+   SQUARE_ACCESS_TOKEN=
+   SQUARE_LOCATION_ID=
+   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+   CLERK_SECRET_KEY=
+   ```
+
+3. Start the dev server and open [http://localhost:3000](http://localhost:3000):
+
+   ```bash
+   yarn dev
+   ```
+
+Run the tests with `yarn test` (or `yarn test:watch`).
