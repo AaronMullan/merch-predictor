@@ -4,6 +4,7 @@ import { Container } from '@/components/Container';
 import { MerchTable } from '@/components/MerchTable';
 import { loadForecast } from '@/lib/load-forecast';
 import { squareEnvironment } from '@/lib/square';
+import { isDemoMode } from '@/lib/demo';
 
 // Square data changes with every sale, so render on each request.
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export default async function Home() {
   const { userId } = await auth();
 
-  if (!userId) {
+  if (!userId && !isDemoMode()) {
     return (
       <Container className="py-8">
         <div className="w-full text-center text-sm">

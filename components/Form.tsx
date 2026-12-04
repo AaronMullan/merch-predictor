@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { ConfirmationDialog } from './ConfirmationDialog';
 import { X, Plus, Trash2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useToast } from '@/components/ui/use-toast';
 
 interface Variation {
   name: string;
@@ -33,6 +34,7 @@ export function Form() {
     baseInventory: 0,
   });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { toast } = useToast();
 
   const handleItemSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,12 +60,21 @@ export function Form() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to upload items');
+        const body = await response.json().catch(() => null);
+        throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to upload items');
       }
 
       setItems([]);
+      toast({ title: 'Success', description: 'Items added to Square' });
+      // StoreItems listens for this and reloads the list.
+      window.dispatchEvent(new Event('catalog-changed'));
     } catch (error) {
       console.error('Error uploading items:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to upload items',
+      });
     }
   };
 

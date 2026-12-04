@@ -1,8 +1,13 @@
 import Link from 'next/link';
 import { Container } from './Container';
 import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/nextjs';
+import { auth } from '@clerk/nextjs/server';
+import { canSeed } from '@/lib/demo';
 
-export function Header() {
+export async function Header() {
+  const { userId } = await auth();
+  const showSeed = canSeed(userId);
+
   return (
     <header className="border-b">
       <Container className="py-4">
@@ -23,11 +28,13 @@ export function Header() {
                   Items
                 </Link>
               </li>
-              <li>
-                <Link href="/seed" className="hover:text-primary">
-                  Seed
-                </Link>
-              </li>
+              {showSeed && (
+                <li>
+                  <Link href="/seed" className="hover:text-primary">
+                    Seed
+                  </Link>
+                </li>
+              )}
               <li>
                 <SignedOut>
                   <SignInButton>
