@@ -1,5 +1,7 @@
 # Merch Predictor
 
+**Live demo: [merch-predictor.vercel.app](https://merch-predictor.vercel.app)**. The forecast and the item list are public. Sign in to add or edit items; changes reset every night.
+
 A Next.js dashboard that helps a touring band see which merch items will run out before the end of a tour, plus tools to manage the band's Square catalog and inventory.
 
 ![Merch forecast table from Square sandbox sales: six past shows with recorded sales in black, six upcoming shows with predicted sales in green or red depending on whether stock covers them, then final stock and missed revenue per item](docs/screenshots/forecast.png)
