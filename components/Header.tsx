@@ -24,6 +24,11 @@ export function Header() {
                 </Link>
               </li>
               <li>
+                <Link href="/seed" className="hover:text-primary">
+                  Seed
+                </Link>
+              </li>
+              <li>
                 <SignedOut>
                   <SignInButton>
                     <button className="hover:cursor-pointer">Sign In</button>

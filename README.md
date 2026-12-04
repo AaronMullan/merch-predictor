@@ -8,8 +8,9 @@ This is the web half of a pair of companion projects. The React Native app is [n
 
 ## Features
 
-- **Tour merch forecast.** For each item, the dashboard computes average sales per head of venue capacity from past shows, projects sales for each upcoming show, and tracks remaining stock city by city.
+- **Tour merch forecast from Square sales.** The dashboard reads completed orders from Square, assigns them to the tour's shows, and computes each item's average sales per head of venue capacity. It projects sales for every upcoming show and walks the current Square inventory down show by show.
 - **Shortage and revenue warnings.** Cells turn green or red depending on whether stock covers the projected sales. The table totals projected revenue and the revenue lost to stock-outs.
+- **Sales seeding for the sandbox.** The `/seed` page creates randomized paid orders for chosen past shows, so the forecast has a sales history to work from.
 - **Square catalog management.** The Items page lists catalog items from Square with per-variation price and inventory counts, and lets you create, edit and delete items and variations.
 - **Authentication.** Clerk handles sign-in. The forecast table is only shown to signed-in users, and the Items page, the `/seed` page and every API route require sign-in.
 
@@ -17,22 +18,34 @@ This is the web half of a pair of companion projects. The React Native app is [n
 
 The forecast is a straightforward ratio model, not machine learning:
 
-1. For every show before "today", divide each item's units sold by the venue capacity and average across shows (`calculateAverageSalesPerCapacity` in `lib/utils.ts`).
-2. For each future show, projected sales = venue capacity x that ratio.
-3. Walk the shows in date order, subtracting projected sales from starting stock (`calculateRemainingStock`). A negative final stock is priced as missed revenue.
+1. Load completed orders from Square and assign each one to a show (`assignOrdersToShows` in `lib/forecast.ts`). An order tagged with `metadata.show_date` goes to that show. Any other order goes to the show on its date in the Square location's time zone. Orders on days without a show are left out, and the dashboard says how many.
+2. For every show before today, divide each item's units sold by the venue capacity, and average across shows (`calculateAverageSalesPerCapacity`).
+3. For each upcoming show, projected sales = venue capacity × that ratio.
+4. Starting from the current Square inventory, walk the upcoming shows in date order and subtract projected sales (`calculateRemainingStock`). Revenue counts only the units still in stock. A negative final stock is priced as missed revenue.
+
+Each item variation (for example a T-shirt in Small and Medium) is forecast separately.
+
+### The tour
+
+Square has no concept of shows, so the tour lives in `data/tour.ts` as a list of cities, dates and venue capacities. A show has either a fixed `date` or `inDays`, a number of days after today. The example tour gives past shows fixed dates and upcoming shows relative ones, so it always has shows ahead of it without anyone editing dates. For a real tour, give every show a fixed date.
+
+### Seeding past shows
+
+Square stamps every order with the time it was created, and it can't backdate orders. Completed orders also can't be edited or deleted. So the seed page tags each order it creates with its show's date in `metadata.show_date`, and the forecast counts the order for that show. Seeding is refused unless the app is pointed at the Square sandbox, because it pays for orders with Square's sandbox test card.
 
 ## Technical highlights
 
+- **Server-rendered forecast.** The dashboard is a React Server Component that reads Square directly on each request, after checking the Clerk session. No sales data passes through a client-side fetch.
 - **Square SDK behind Next.js route handlers.** `app/api/catalog-items` lists catalog items and joins them with `inventory.batchGetCounts`, so the client gets price and stock in a single response. `app/api/upload-items` batch-upserts items (or deletes them) and then sets inventory with `PHYSICAL_COUNT` changes.
 - **BigInt-safe API responses.** Square returns money amounts and versions as `BigInt`, which `JSON.stringify` cannot serialize. Each route maps responses into plain objects with string amounts before returning them.
 - **Idempotent writes.** Catalog upserts and inventory changes send a UUID idempotency key, and new items use Square's `#temporary-id` convention so variations can be created in the same batch.
-- **Pure, tested forecast logic.** The forecast math lives in plain functions in `lib/utils.ts`, separate from the UI, with Jest unit tests. React Testing Library covers `MerchTable` and `EditItemModal`.
+- **Pure, tested forecast logic.** The forecast math and order-to-show matching live in plain functions in `lib/forecast.ts`, separate from Square and the UI, with Jest unit tests (including time-zone edge cases). React Testing Library covers `MerchTable` and `EditItemModal`.
 - **Accessible UI primitives.** Dialogs, tables, toasts and form controls come from shadcn/ui (Radix UI) styled with Tailwind CSS v4.
 
 ## Tech stack
 
 - Next.js 15 (App Router), React 19, TypeScript
-- Square Node SDK (Sandbox environment)
+- Square Node SDK (sandbox or production, set by `SQUARE_ENVIRONMENT`)
 - Clerk (`@clerk/nextjs`)
 - shadcn/ui, Radix UI, Tailwind CSS v4, lucide-react
 - Jest, React Testing Library
@@ -40,7 +53,7 @@ The forecast is a straightforward ratio model, not machine learning:
 
 ## Status
 
-This is a work in progress. The forecast currently runs on sample tour data in `data/data.ts` with a fixed "today" (2025-05-01) and is not yet connected to sales recorded in Square. The Square client is hard-coded to the Sandbox environment. A `/seed` page creates randomized paid sandbox orders, but Square timestamps orders when they are created, so they can't be spread across past dates yet.
+The forecast runs on live Square data and has been run against a Square sandbox account. It has not been used with a production Square account. The tour schedule is a file in the repo rather than something you edit in the app. Refunds and returns aren't subtracted from sales.
 
 ## Running locally
 
@@ -57,16 +70,21 @@ Requires Node.js 20, Yarn, a [Square developer](https://developer.squareup.com) 
 2. Create `.env.local` with these variables:
 
    ```
+   SQUARE_ENVIRONMENT=sandbox
    SQUARE_ACCESS_TOKEN=
    SQUARE_LOCATION_ID=
    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
    CLERK_SECRET_KEY=
    ```
 
+   Use the **Sandbox** access token and location ID from the [Square Developer Console](https://developer.squareup.com/apps). `SQUARE_ENVIRONMENT` defaults to `sandbox`.
+
 3. Start the dev server and open [http://localhost:3000](http://localhost:3000):
 
    ```bash
    yarn dev
    ```
+
+To give the forecast some history, add a few items on the Items page, then open `/seed`, pick past shows and generate sales.
 
 Run the tests with `yarn test` (or `yarn test:watch`).

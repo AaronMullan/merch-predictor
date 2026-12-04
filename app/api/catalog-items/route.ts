@@ -1,13 +1,6 @@
-import { Square, SquareClient, SquareEnvironment } from 'square';
+import { Square } from 'square';
 import { NextResponse } from 'next/server';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const client = new SquareClient({
-  token: process.env.SQUARE_ACCESS_TOKEN,
-  environment: SquareEnvironment.Sandbox,
-});
+import { squareClient as client } from '@/lib/square';
 
 export async function GET() {
   try {
