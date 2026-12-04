@@ -50,10 +50,3 @@ export interface ConfirmationDialogProps {
   items: FormItem[];
   onConfirm: () => void;
 }
-
-// Sales Types
-export interface SalesData {
-  startDate: string;
-  endDate: string;
-  averageSalesPerDay: number;
-}

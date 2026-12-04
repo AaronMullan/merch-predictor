@@ -9,26 +9,28 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { SalesData } from './types';
+import type { Show } from '@/data/tour';
 
 interface SalesConfirmationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  salesData: SalesData;
+  shows: Show[];
+  buyersPer100: number;
   onConfirm: () => void;
 }
 
 export function SalesConfirmationDialog({
   open,
   onOpenChange,
-  salesData,
+  shows,
+  buyersPer100,
   onConfirm,
 }: SalesConfirmationDialogProps) {
-  const startDate = new Date(salesData.startDate);
-  const endDate = new Date(salesData.endDate);
-  const totalDays =
-    Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  const expectedOrders = Math.round(totalDays * salesData.averageSalesPerDay);
+  // Mirrors expectedOrders in lib/seed-sales.ts, which can't be imported into client code.
+  const expected = shows.reduce(
+    (sum, show) => sum + Math.round((show.capacity * buyersPer100) / 100),
+    0
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -36,31 +38,24 @@ export function SalesConfirmationDialog({
         <DialogHeader>
           <DialogTitle>Confirm Sales Data Generation</DialogTitle>
           <DialogDescription>
-            Please review the sales data parameters before generating:
+            This creates paid orders in the Square sandbox for these shows:
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm font-medium">Start Date</p>
-              <p className="text-muted-foreground text-sm">{salesData.startDate}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium">End Date</p>
-              <p className="text-muted-foreground text-sm">{salesData.endDate}</p>
-            </div>
-          </div>
+          <ul className="text-muted-foreground list-disc pl-5 text-sm">
+            {shows.map(show => (
+              <li key={show.date}>
+                {show.city} ({show.date})
+              </li>
+            ))}
+          </ul>
           <div>
-            <p className="text-sm font-medium">Total Days</p>
-            <p className="text-muted-foreground text-sm">{totalDays} days</p>
-          </div>
-          <div>
-            <p className="text-sm font-medium">Average Orders Per Day</p>
-            <p className="text-muted-foreground text-sm">{salesData.averageSalesPerDay}</p>
+            <p className="text-sm font-medium">Buyers per 100 attendees</p>
+            <p className="text-muted-foreground text-sm">{buyersPer100}</p>
           </div>
           <div>
             <p className="text-sm font-medium">Expected Orders</p>
-            <p className="text-muted-foreground text-sm">About {expectedOrders}</p>
+            <p className="text-muted-foreground text-sm">About {expected}</p>
           </div>
         </div>
         <DialogFooter>
