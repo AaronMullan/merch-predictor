@@ -7,7 +7,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CatalogItem } from './types';
 import { StoreItemCard } from './StoreItemCard';
 
-export function StoreItems() {
+// The route's own error message (for example a demo-mode refusal), if it sent one.
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  const body = await response.json().catch(() => null);
+  return typeof body?.error === 'string' ? body.error : fallback;
+}
+
+export function StoreItems({ canEdit = true }: { canEdit?: boolean }) {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +22,6 @@ export function StoreItems() {
     try {
       const data = await fetchCatalogItems();
       // Filter out deleted items
-      console.log('data', data);
       setItems(data.filter((item: CatalogItem) => !item.isDeleted));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load items');
@@ -27,6 +32,9 @@ export function StoreItems() {
 
   useEffect(() => {
     loadItems();
+    // The add-items form fires this after a successful upload.
+    window.addEventListener('catalog-changed', loadItems);
+    return () => window.removeEventListener('catalog-changed', loadItems);
   }, []);
 
   const handleUpdate = async (updatedItem: CatalogItem) => {
@@ -66,7 +74,7 @@ export function StoreItems() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update item');
+        throw new Error(await errorMessage(response, 'Failed to update item'));
       }
 
       // Refresh the items list
@@ -115,7 +123,7 @@ export function StoreItems() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete item');
+        throw new Error(await errorMessage(response, 'Failed to delete item'));
       }
 
       // Refresh the items list
@@ -125,10 +133,6 @@ export function StoreItems() {
       throw error;
     }
   };
-
-  useEffect(() => {
-    console.log(items);
-  }, [items]);
 
   if (error) {
     return (
@@ -175,8 +179,8 @@ export function StoreItems() {
                 <StoreItemCard
                   key={item.id}
                   item={item}
-                  onUpdate={handleUpdate}
-                  onDelete={handleDelete}
+                  onUpdate={canEdit ? handleUpdate : undefined}
+                  onDelete={canEdit ? handleDelete : undefined}
                 />
               ))}
             </div>

@@ -34,24 +34,26 @@ export function StoreItemCard({ item, onUpdate, onDelete }: StoreItemCardProps) 
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span>{item.itemData?.name}</span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsEditModalOpen(true)}
-                className="h-8 w-8"
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsDeleteModalOpen(true)}
-                className="h-8 w-8 hover:bg-red-500 hover:text-white"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+            {(onUpdate || onDelete) && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsEditModalOpen(true)}
+                  className="h-8 w-8"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsDeleteModalOpen(true)}
+                  className="h-8 w-8 hover:bg-red-500 hover:text-white"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>

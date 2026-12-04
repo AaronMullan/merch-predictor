@@ -12,7 +12,17 @@ This is the web half of a pair of companion projects. The React Native app is [n
 - **Shortage and revenue warnings.** Cells turn green or red depending on whether stock covers the projected sales. The table totals projected revenue and the revenue lost to stock-outs.
 - **Sales seeding for the sandbox.** The `/seed` page creates randomized paid orders for chosen past shows, so the forecast has a sales history to work from.
 - **Square catalog management.** The Items page lists catalog items from Square with per-variation price and inventory counts, and lets you create, edit and delete items and variations.
-- **Authentication.** Clerk handles sign-in. The forecast table is only shown to signed-in users, and the Items page, the `/seed` page and every API route require sign-in.
+- **Authentication.** Clerk handles sign-in. Normally the forecast, the Items page, the `/seed` page and every API route require sign-in. Demo mode (below) opens the read-only parts to everyone.
+- **Forecast API.** `GET /api/forecast` returns the forecast table as JSON. The [native-merchinator](https://github.com/AaronMullan/native-merchinator) app reads it.
+
+## Demo mode
+
+The public deployment runs with `DEMO_MODE=true`, which only takes effect against the Square sandbox. In demo mode:
+
+- Anyone can see the forecast, the Items list and `/api/forecast` (which also allows requests from other origins).
+- Adding, editing and deleting items still needs a Clerk sign-in. The items in `data/demo-catalog.ts` can be edited but not deleted, and their original variations can't be removed, because past sales in Square point at their ids. Names are capped at 60 characters, and visitors can add at most 20 items.
+- Seeding is limited to the Clerk user ids in `ADMIN_USER_IDS`. Seeded orders are completed Square orders, which can't be deleted, so nothing could undo a visitor's seeding.
+- A Vercel Cron job calls `/api/cron/reset-demo` every night at 09:00 UTC. It deletes items and variations visitors added, restores the demo items' names and prices, and sets their stock back to the counts in `data/demo-catalog.ts` (`lib/demo-reset.ts`). It doesn't touch sales.
 
 ## How the forecast works
 
@@ -35,10 +45,11 @@ Square stamps every order with the time it was created, and it can't backdate or
 
 ## Technical highlights
 
-- **Server-rendered forecast.** The dashboard is a React Server Component that reads Square directly on each request, after checking the Clerk session. No sales data passes through a client-side fetch.
+- **Server-rendered forecast.** The dashboard is a React Server Component that reads Square directly on each request, after checking the Clerk session (skipped in demo mode). No sales data passes through a client-side fetch.
 - **Square SDK behind Next.js route handlers.** `app/api/catalog-items` lists catalog items and joins them with `inventory.batchGetCounts`, so the client gets price and stock in a single response. `app/api/upload-items` batch-upserts items (or deletes them) and then sets inventory with `PHYSICAL_COUNT` changes.
 - **BigInt-safe API responses.** Square returns money amounts and versions as `BigInt`, which `JSON.stringify` cannot serialize. Each route maps responses into plain objects with string amounts before returning them.
 - **Idempotent writes.** Catalog upserts and inventory changes send a UUID idempotency key, and new items use Square's `#temporary-id` convention so variations can be created in the same batch.
+- **Demo guards as pure functions.** The rules for what visitors may change and the nightly reset plan (`lib/demo-catalog-rules.ts`) are plain functions with unit tests, separate from the Square calls that carry them out.
 - **Pure, tested forecast logic.** The forecast math and order-to-show matching live in plain functions in `lib/forecast.ts`, separate from Square and the UI, with Jest unit tests (including time-zone edge cases). React Testing Library covers `MerchTable` and `EditItemModal`.
 - **Accessible UI primitives.** Dialogs, tables, toasts and form controls come from shadcn/ui (Radix UI) styled with Tailwind CSS v4.
 
@@ -76,6 +87,8 @@ Requires Node.js 20, Yarn, a [Square developer](https://developer.squareup.com) 
    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
    CLERK_SECRET_KEY=
    ```
+
+   For demo mode, also set `DEMO_MODE=true`, `ADMIN_USER_IDS` (comma-separated Clerk user ids allowed to seed) and `CRON_SECRET` (any long random string; Vercel sends it to the cron route). Replace the ids in `data/demo-catalog.ts` with your sandbox's items first, because the reset deletes every other item.
 
    Use the **Sandbox** access token and location ID from the [Square Developer Console](https://developer.squareup.com/apps). `SQUARE_ENVIRONMENT` defaults to `sandbox`.
 

@@ -1,4 +1,8 @@
 import { createCatalogItems } from '@/lib/create-catalog-items';
+import { demoCatalog } from '@/data/demo-catalog';
+import { isDemoMode } from '@/lib/demo';
+import { checkDemoUpload } from '@/lib/demo-catalog-rules';
+import { countVisitorItems } from '@/lib/demo-reset';
 import { NextResponse } from 'next/server';
 import { Square } from 'square';
 
@@ -66,6 +70,13 @@ export async function POST(request: Request) {
 
     if (!items || !Array.isArray(items)) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    if (isDemoMode()) {
+      const refusal = checkDemoUpload(items, demoCatalog, await countVisitorItems());
+      if (refusal) {
+        return NextResponse.json({ error: refusal }, { status: 403 });
+      }
     }
 
     const results = await createCatalogItems(items);
