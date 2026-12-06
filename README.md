@@ -31,7 +31,7 @@ The public deployment runs with `DEMO_MODE=true`, which only takes effect agains
 The forecast is a straightforward ratio model, not machine learning:
 
 1. Load completed orders from Square and assign each one to a show (`assignOrdersToShows` in `lib/forecast.ts`). An order tagged with `metadata.show_date` goes to that show. Any other order goes to the show on its date in the Square location's time zone. Orders on days without a show are left out, and the dashboard says how many.
-2. For every show before today, divide each item's units sold by the venue capacity, and average across shows (`calculateAverageSalesPerCapacity`).
+2. For each item, divide its units sold at past shows by the total capacity of those shows (`calculateAverageSalesPerCapacity`). Every past show that sold anything counts, including shows where that item sold none, so a show where an item sold nothing pulls its average down instead of being skipped.
 3. For each upcoming show, projected sales = venue capacity × that ratio.
 4. Starting from the current Square inventory, walk the upcoming shows in date order and subtract projected sales (`calculateRemainingStock`). Revenue counts only the units still in stock. A negative final stock is priced as missed revenue.
 
