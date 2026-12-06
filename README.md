@@ -45,6 +45,33 @@ Square has no concept of shows, so the tour lives in `data/tour.ts` as a list of
 
 Square stamps every order with the time it was created, and it can't backdate orders. Completed orders also can't be edited or deleted. So the seed page tags each order it creates with its show's date in `metadata.show_date`, and the forecast counts the order for that show. Seeding is refused unless the app is pointed at the Square sandbox, because it pays for orders with Square's sandbox test card.
 
+## Decisions
+
+- **A ratio model, not machine learning.** A tour has a dozen or two shows, and each one
+  gives a single data point per item. That's far too little to train anything, and a
+  band manager needs to see why the dashboard says the shirts will run out. Units per head
+  of venue capacity is a number they can check by hand, and the whole model is a few pure,
+  tested functions in [`lib/forecast.ts`](lib/forecast.ts).
+- **Shows live in code, with relative dates.** Square has no concept of a show, and a tour
+  editor would have been a whole second app. The tour is a typed list in
+  [`data/tour.ts`](data/tour.ts). Upcoming shows are `inDays` from today, so the public
+  demo always has shows ahead of it without anyone editing dates.
+- **Square's write-once orders shaped the demo.** Square can't backdate orders, and a
+  completed order can't be edited or deleted. So seeded orders carry their show's date in
+  `metadata.show_date`. Seeding is limited to the admins in `ADMIN_USER_IDS`, because
+  nothing could undo a visitor's seeding. The nightly reset restores only the catalog and
+  never touches sales. Demo items can't be deleted because their sales point at their ids,
+  and Square can't bring a deleted id back.
+- **Sandbox-only, enforced in code.** `SQUARE_ENVIRONMENT` defaults to `sandbox`, so a
+  missing setting can never point the app at real sales. Demo mode and seeding both refuse
+  to run unless the app is talking to the sandbox, because seeding pays with Square's test
+  card and demo mode makes the data public.
+- **One forecast, computed on the server and shared.** The dashboard (a Server Component)
+  and `GET /api/forecast` both run the same `buildForecast` on the server, and the endpoint
+  returns its result as JSON. The [native-merchinator](https://github.com/AaronMullan/native-merchinator) Expo app
+  reads that endpoint instead of re-implementing the math, so the web and mobile numbers
+  can't drift apart.
+
 ## Technical highlights
 
 - **Server-rendered forecast.** The dashboard is a React Server Component that reads Square directly on each request, after checking the Clerk session (skipped in demo mode). No sales data passes through a client-side fetch.
@@ -70,7 +97,7 @@ The forecast runs on live Square data and has been run against a Square sandbox 
 
 ## Running locally
 
-Requires Node.js 20, Yarn, a [Square developer](https://developer.squareup.com) sandbox account and a [Clerk](https://clerk.com) application.
+Requires Node.js 24, Yarn, a [Square developer](https://developer.squareup.com) sandbox account and a [Clerk](https://clerk.com) application.
 
 1. Clone and install:
 
