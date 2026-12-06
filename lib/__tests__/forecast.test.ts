@@ -28,6 +28,17 @@ describe('calculateAverageSalesPerCapacity', () => {
     expect(calculateAverageSalesPerCapacity(shows)).toEqual({ shirt: 0.05 });
   });
 
+  it('counts a show where an item sold zero, so its average is not inflated', () => {
+    const shows: ShowWithSales[] = [
+      { city: 'A', date: '2024-01-01', capacity: 1000, sales: { shirt: 50, poster: 20 } },
+      { city: 'B', date: '2024-01-02', capacity: 1000, sales: { shirt: 50 } },
+    ];
+    const averages = calculateAverageSalesPerCapacity(shows);
+    // 20 posters over 2000 heads, not 20 over 1000.
+    expect(averages.poster).toBeCloseTo(0.01);
+    expect(averages.shirt).toBeCloseTo(0.05);
+  });
+
   it('returns an empty object when there are no sales', () => {
     expect(calculateAverageSalesPerCapacity([])).toEqual({});
   });

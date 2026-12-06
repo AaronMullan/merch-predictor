@@ -65,24 +65,23 @@ export function assignOrdersToShows(
 }
 
 // Average units sold per head of venue capacity, per item, across shows with sales.
+// Every show that sold anything counts towards every item's capacity, so a show where an
+// item sold zero pulls its average down instead of being skipped.
 export const calculateAverageSalesPerCapacity = (shows: ShowWithSales[]) => {
-  const totals: { [key: string]: { sales: number; capacity: number } } = {};
+  const totalSales: { [key: string]: number } = {};
+  let totalCapacity = 0;
 
   shows.forEach(show => {
-    if (show.sales) {
-      Object.entries(show.sales).forEach(([item, sales]) => {
-        if (!totals[item]) {
-          totals[item] = { sales: 0, capacity: 0 };
-        }
-        totals[item].sales += sales;
-        totals[item].capacity += show.capacity;
-      });
-    }
+    if (!show.sales || Object.keys(show.sales).length === 0) return;
+    totalCapacity += show.capacity;
+    Object.entries(show.sales).forEach(([item, sales]) => {
+      totalSales[item] = (totalSales[item] ?? 0) + sales;
+    });
   });
 
   const averages: { [key: string]: number } = {};
-  Object.entries(totals).forEach(([item, data]) => {
-    averages[item] = data.sales / data.capacity;
+  Object.entries(totalSales).forEach(([item, sales]) => {
+    averages[item] = sales / totalCapacity;
   });
 
   return averages;
