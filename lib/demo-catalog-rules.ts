@@ -6,7 +6,7 @@ import type { DemoItem } from '@/data/demo-catalog';
 export const MAX_NAME_LENGTH = 60;
 export const MAX_VISITOR_ITEMS = 20;
 
-// The shape /api/upload-items receives (see lib/create-catalog-items.js).
+// The shape /api/upload-items receives (see lib/create-catalog-items.ts).
 export type UploadItem = {
   id?: string;
   name?: unknown;
