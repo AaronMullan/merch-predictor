@@ -1,5 +1,7 @@
 # Merch Predictor
 
+[![CI](https://github.com/AaronMullan/merch-predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/AaronMullan/merch-predictor/actions/workflows/ci.yml)
+
 **Live demo: [merch-predictor.vercel.app](https://merch-predictor.vercel.app)**. The forecast and the item list are public. Sign in to add or edit items; changes reset every night.
 
 A Next.js dashboard that helps a touring band see which merch items will run out before the end of a tour, plus tools to manage the band's Square catalog and inventory.
